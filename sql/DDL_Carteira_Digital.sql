@@ -1,29 +1,33 @@
 -- =========================================================
---  Script de criação da base, usuário,
---  Projeto: Carteira Digital
---  Banco:   MySQL 8+
+--  Script de criação da base, usuário (PostgreSQL)
 -- =========================================================
 
--- 1) Criação da base de homologação
-CREATE DATABASE IF NOT EXISTS wallet_homolog
-    DEFAULT CHARACTER SET utf8mb4
-    DEFAULT COLLATE utf8mb4_0900_ai_ci;
+-- Note: In Postgres, you typically run this as a superuser (postgres).
+-- 'CREATE DATABASE' cannot run inside a transaction block.
 
--- 2) Criação do usuário restrito para a API
---    (ajuste a senha conforme necessário)
-CREATE USER IF NOT EXISTS 'wallet_api_homolog'@'%'
-    IDENTIFIED BY 'api123';
+-- 1) Create User
+DO
+$do$
+BEGIN
+   IF NOT EXISTS (
+      SELECT FROM pg_catalog.pg_roles
+      WHERE  rolname = 'wallet_api_homolog') THEN
 
--- 3) Grants: apenas DML (sem CREATE/DROP/ALTER)
-GRANT SELECT, INSERT, UPDATE, DELETE
-    ON wallet_homolog.*
-    TO 'wallet_api_homolog'@'%';
+      CREATE ROLE wallet_api_homolog LOGIN PASSWORD 'api123';
+   END IF;
+END
+$do$;
 
-FLUSH PRIVILEGES;
+-- 2) Create Database (This must be run separately if not exists, 
+--    but 'IF NOT EXISTS' is not standard SQL for CREATE DATABASE in all versions.
+--    We will handle DB creation in the python script or assume it exists.)
+--    For the script, we just show the intention.
+-- CREATE DATABASE wallet_homolog OWNER wallet_api_homolog;
 
--- 4) Usar a base
-USE wallet_homolog;
+-- 3) Grants
+GRANT ALL PRIVILEGES ON DATABASE wallet_homolog TO wallet_api_homolog;
 
--- =========================================================
---  Tabelas (Aluno deve fazer o modelo)
--- =========================================================
+-- Connect to the database to grant schema privileges
+-- \c wallet_homolog
+
+-- GRANT ALL ON SCHEMA public TO wallet_api_homolog;
